@@ -26,7 +26,7 @@ button:disabled{opacity:.6}
 </style>
 </head>
 <body>
-<form id="f" autocomplete="on">
+<form id="f" autocomplete="on" hidden>
   <div class="b"><i>15</i>Shape 15</div>
   <p>Entre para abrir seu plano de treino.</p>
   <label for="u">Usuário</label><input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" required>
@@ -42,6 +42,7 @@ const P=JSON.parse(document.getElementById('payload').textContent);
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const KEY='shape15:k';
 async function open(key){
+  if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r,{once:true}));
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(P.iv)},key,u8(P.ct));
   const html=new TextDecoder().decode(pt);
   document.open();document.write(html);document.close();
@@ -51,7 +52,9 @@ async function derive(u,p){
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(P.salt),iterations:P.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
 }
 (async()=>{
+  const show=()=>{document.getElementById('f').hidden=false};
   try{const j=localStorage.getItem(KEY);if(j){const s=JSON.parse(j);if(s.salt===P.salt){const k=await crypto.subtle.importKey('jwk',s.k,{name:'AES-GCM'},true,['decrypt']);await open(k);return}localStorage.removeItem(KEY)}}catch(e){try{localStorage.removeItem(KEY)}catch(_){}}
+  show();
 })();
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();
