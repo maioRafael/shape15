@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Shape 15</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 Archivo,system-ui,sans-serif;background:#ff5a1f;color:#111;display:grid;place-items:center;padding:20px}
+form{background:#fff;border-radius:24px;padding:28px 24px;width:min(380px,100%);box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.b{display:flex;align-items:center;gap:10px;font-weight:900;font-size:24px;margin-bottom:4px}
+.b i{width:34px;height:34px;border-radius:9px;background:#ff5a1f;display:grid;place-items:center;font-style:normal;font-size:16px}
+p{margin:0 0 18px;color:#5c6066}
+label{display:block;font-weight:700;margin:12px 0 6px}
+input[type=text],input[type=password]{width:100%;font:inherit;font-size:16px;min-height:48px;border:2px solid #e3e0db;border-radius:12px;padding:0 14px;background:#f4f2ef;color:#111}
+input:focus{outline:3px solid #2357ff;outline-offset:1px}
+.r{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:15px}
+.r input{width:20px;height:20px;accent-color:#ff5a1f}
+button{width:100%;margin-top:18px;min-height:50px;border:0;border-radius:14px;background:#111;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+button:disabled{opacity:.6}
+.e{color:#c4220e;font-weight:700;min-height:24px;margin-top:10px}
+</style>
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <div class="b"><i>15</i>Shape 15</div>
+  <p>Entre para abrir seu plano de treino.</p>
+  <label for="u">Usuário</label><input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" required>
+  <label for="p">Senha</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <label class="r"><input type="checkbox" id="k" checked>Manter conectado neste aparelho</label>
+  <button id="go">Entrar</button>
+  <div class="e" id="e" role="alert"></div>
+</form>
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+{
+const P=JSON.parse(document.getElementById('payload').textContent);
+const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const KEY='shape15:k';
+async function open(key){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(P.iv)},key,u8(P.ct));
+  const html=new TextDecoder().decode(pt);
+  document.open();document.write(html);document.close();
+}
+async function derive(u,p){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(u.trim().toLowerCase()+'\u0000'+p),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(P.salt),iterations:P.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
+}
+(async()=>{
+  try{const j=localStorage.getItem(KEY);if(j){const s=JSON.parse(j);if(s.salt===P.salt){const k=await crypto.subtle.importKey('jwk',s.k,{name:'AES-GCM'},true,['decrypt']);await open(k);return}localStorage.removeItem(KEY)}}catch(e){try{localStorage.removeItem(KEY)}catch(_){}}
+})();
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=document.getElementById('go'),er=document.getElementById('e');
+  b.disabled=true;b.textContent='Abrindo…';er.textContent='';
+  try{
+    const k=await derive(document.getElementById('u').value,document.getElementById('p').value);
+    if(document.getElementById('k').checked){try{localStorage.setItem(KEY,JSON.stringify({salt:P.salt,k:await crypto.subtle.exportKey('jwk',k)}))}catch(_){}}
+    await open(k);
+  }catch(x){er.textContent='Usuário ou senha incorretos.';b.disabled=false;b.textContent='Entrar'}
+});
+}
+</script>
+</body>
+</html>
